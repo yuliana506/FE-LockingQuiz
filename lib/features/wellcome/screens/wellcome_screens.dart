@@ -1,0 +1,82 @@
+import 'package:flutter/material.dart';
+import 'package:get/get_core/src/get_main.dart';
+import 'package:get/get_navigation/src/extension_navigation.dart';
+import 'package:quizz_app/features/login/screens/login_screens.dart';
+import 'package:quizz_app/features/onboarding/screens/onboarding_screens.dart';
+import 'package:quizz_app/features/wellcome/screens/widgets/cbutton_primary.dart';
+import 'package:quizz_app/util/constans/colors.dart';
+import 'package:quizz_app/util/constans/text_strings.dart';
+
+class WellcomeScreens extends StatelessWidget {
+  const WellcomeScreens({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Ccolors.primary,
+      body: Stack(
+        children: [
+          Positioned(
+            bottom: 0,
+            right: 0,
+            left: 0,
+            child: SizedBox(
+              height: 443.66,
+              width: double.infinity,
+              child: Image.asset(
+                'assets/img/pattern_wellcome.png',
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    Ctext.wellcome,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.headlineLarge?.copyWith(color: Ccolors.accent),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    Ctext.subwellcome,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.headlineSmall?.copyWith(color: Ccolors.accent),
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                  ),
+
+                  const SizedBox(height: 12,),
+                  // tombol mulai
+                  CbuttonPrimary(
+                    color: Ccolors.darkprimary,
+                    text: Ctext.wellcome,
+                    icon: Icons.arrow_forward_ios_outlined,
+                    onTap: () => Get.to(() => OnboardingScreen()),
+                  ),
+                  TextButton(
+                    onPressed: () => Get.to(() => const LoginScreens()),
+                    child: Text(
+                      'Sudah punya akun? Masuk',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontSize: 14,
+                        color: Ccolors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

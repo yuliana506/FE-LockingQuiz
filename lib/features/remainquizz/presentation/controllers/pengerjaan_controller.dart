@@ -14,6 +14,7 @@ import 'package:quizz_app/features/remainquizz/domain/repositories/kuis_reposito
 import 'package:quizz_app/features/remainquizz/presentation/arguments/argumen_pengerjaan.dart';
 import 'package:quizz_app/util/routes/app_routes.dart';
 import 'package:quizz_app/util/widgets/confirm_dialog.dart';
+import 'package:quizz_app/util/alerts/alert_service.dart';
 
 class PengerjaanController extends GetxController with WidgetsBindingObserver {
   PengerjaanController(this._repository, ArgumenPengerjaan argumen)
@@ -51,6 +52,8 @@ class PengerjaanController extends GetxController with WidgetsBindingObserver {
   DateTime? _batasWaktu;
   DateTime _cobaLagiSetelah = DateTime.fromMillisecondsSinceEpoch(0);
   bool sudahSelesai = false;
+  DateTime _laporPelanggaranSetelah = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _sedangLaporPelanggaran = false;
 
   /// Jawaban yang belum berhasil dikirim: id soal -> id pilihan (null = hapus jawaban).
   final Map<int, int?> _antreanJawaban = {};
@@ -76,7 +79,16 @@ class PengerjaanController extends GetxController with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) perbaruiSisaWaktu();
+    if (state == AppLifecycleState.resumed) {
+      perbaruiSisaWaktu();
+      return;
+    }
+
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      unawaited(_laporPelanggaran('pindah_aplikasi', 'Aplikasi ditinggalkan/dipindah.'));
+    }
   }
 
   // ---------------------------------------------------------------- memuat
@@ -192,6 +204,7 @@ class PengerjaanController extends GetxController with WidgetsBindingObserver {
           return;
         }
         if (e.statusCode == 423) {
+          await AlertService.instance.bunyiTerkunci();
           CLoaders.erorrSnackBar(title: 'Akun terkunci', message: e.displayMessage);
         }
         return; // 401, 5xx, dan lainnya: jawaban tetap di antrean, dicoba lagi nanti
@@ -280,6 +293,14 @@ class PengerjaanController extends GetxController with WidgetsBindingObserver {
       }
 
       _keHalamanHasil(await _repository.kumpulkanJawaban(percobaanId));
+    } on ApiException catch (e) {
+      if (e.statusCode == 423) {
+        await AlertService.instance.bunyiTerkunci();
+      }
+      CLoaders.erorrSnackBar(
+        title: e.statusCode == 423 ? 'Akun terkunci' : 'Gagal mengumpulkan',
+        message: _pesanGalat(e),
+      );
     } catch (e) {
       CLoaders.erorrSnackBar(
         title: 'Gagal mengumpulkan',
@@ -287,6 +308,43 @@ class PengerjaanController extends GetxController with WidgetsBindingObserver {
       );
     } finally {
       sedangMengumpulkan.value = false;
+    }
+  }
+
+  Future<void> _laporPelanggaran(String jenis, String keterangan) async {
+    if (sudahSelesai || sedangMemuat.value || _sedangLaporPelanggaran) return;
+    if (DateTime.now().isBefore(_laporPelanggaranSetelah)) return;
+
+    _sedangLaporPelanggaran = true;
+    _laporPelanggaranSetelah = DateTime.now().add(const Duration(seconds: 3));
+    try {
+      final hasil = await _repository.laporPelanggaran(
+        percobaanId,
+        jenis: jenis,
+        keterangan: keterangan,
+      );
+      if (hasil.terkunci) {
+        await AlertService.instance.bunyiTerkunci();
+        CLoaders.erorrSnackBar(title: 'Akun terkunci', message: hasil.pesan);
+      } else {
+        await AlertService.instance.bunyiPeringatan();
+        CLoaders.warningSnackbar(
+          title: 'Pelanggaran tercatat',
+          message: hasil.pesan.isNotEmpty
+              ? hasil.pesan
+              : 'Tetap di aplikasi kuis sampai selesai.',
+        );
+      }
+    } on ApiException catch (e) {
+      if (e.statusCode == 423) {
+        await AlertService.instance.bunyiTerkunci();
+        CLoaders.erorrSnackBar(title: 'Akun terkunci', message: e.displayMessage);
+      }
+      // error lain: diamkan, jangan ganggu pengerjaan
+    } catch (_) {
+      // offline / timeout: diamkan
+    } finally {
+      _sedangLaporPelanggaran = false;
     }
   }
 

@@ -100,4 +100,23 @@ class KuisRepositoryImpl implements KuisRepository {
     final daftar = await _sumberData.ambilRiwayat();
     return daftar.map(RiwayatKuisModel.fromJson).toList();
   }
+
+  @override
+  Future<({bool terkunci, int jumlah, int maks, String pesan})> laporPelanggaran(
+    int percobaanId, {
+    required String jenis,
+    String? keterangan,
+  }) async {
+    final isi = await _sumberData.laporPelanggaran(
+      percobaanId,
+      jenis: jenis,
+      keterangan: keterangan,
+    );
+    return (
+      terkunci: isi['terkunci'] == true,
+      jumlah: (isi['jumlah_pelanggaran'] as num?)?.toInt() ?? 0,
+      maks: (isi['maks_pelanggaran'] as num?)?.toInt() ?? 0,
+      pesan: (isi['message'] ?? '').toString(),
+    );
+  }
 }

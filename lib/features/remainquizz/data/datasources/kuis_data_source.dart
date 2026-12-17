@@ -42,4 +42,10 @@ abstract class KuisDataSource {
 
   /// Mengembalikan seluruh respons (`result` dan `questions`).
   Future<Map<String, dynamic>> ambilPembahasan(int percobaanId);
+
+  Future<Map<String, dynamic>> laporPelanggaran(
+    int percobaanId, {
+    required String jenis,
+    String? keterangan,
+  });
 }

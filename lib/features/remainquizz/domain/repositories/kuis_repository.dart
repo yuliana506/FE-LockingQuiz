@@ -30,4 +30,10 @@ abstract class KuisRepository {
   Future<Pembahasan> ambilPembahasan(int percobaanId);
 
   Future<List<RiwayatKuis>> ambilRiwayat();
+
+  Future<({bool terkunci, int jumlah, int maks, String pesan})> laporPelanggaran(
+    int percobaanId, {
+    required String jenis,
+    String? keterangan,
+  });
 }

@@ -71,4 +71,5 @@ class KuisEndpoint {
   String kumpulkan(int percobaanId) => '/siswa/attempts/$percobaanId/submit';
   String hasil(int percobaanId) => '/siswa/attempts/$percobaanId/result';
   String pembahasan(int percobaanId) => '/siswa/attempts/$percobaanId/review';
+  String laporPelanggaran(int percobaanId) => '/siswa/attempts/$percobaanId/violations';
 }

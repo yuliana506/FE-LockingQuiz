@@ -170,4 +170,19 @@ class KuisRemoteDataSource implements KuisDataSource {
   @override
   Future<List<Map<String, dynamic>>> ambilRiwayat() async =>
       _daftar(await _ambil(ApiEndpoint.kuis.riwayat), 'riwayat');
+
+  @override
+  Future<Map<String, dynamic>> laporPelanggaran(
+    int percobaanId, {
+    required String jenis,
+    String? keterangan,
+  }) async {
+    return _kirim(
+      ApiEndpoint.kuis.laporPelanggaran(percobaanId),
+      isi: {
+        'jenis': jenis,
+        if (keterangan != null && keterangan.isNotEmpty) 'keterangan': keterangan,
+      },
+    );
+  }
 }

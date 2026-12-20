@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
+import 'package:get/get_instance/src/extension_instance.dart';
+import 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
+import 'package:quizz_app/features/forgetpassword/controller/forget_controller.dart';
 import 'package:quizz_app/features/forgetpassword/screens/widgets/Cform_forget.dart';
 import 'package:quizz_app/features/login/screens/widgets/Cbutton_login.dart';
-import 'package:quizz_app/features/otp/screens/otp_screens.dart';
 import 'package:quizz_app/util/constans/colors.dart';
 import 'package:quizz_app/util/constans/text_strings.dart';
 
@@ -12,6 +13,7 @@ class ForgetScreens extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final controller = Get.put(LupaPasswordController());
     return Scaffold(
       backgroundColor: Ccolors.primary,
       body: Stack(
@@ -55,7 +57,7 @@ class ForgetScreens extends StatelessWidget {
                     textAlign: TextAlign.start,
                   ),
                   const SizedBox(height: 24),
-                  CformForget(),
+                  const CformForget(),
 
                   // tombol mulai
                   // CbuttonPrimary(color: Ccolors.darkprimary,
@@ -65,11 +67,14 @@ class ForgetScreens extends StatelessWidget {
                   const SizedBox(height: 12),
                   Column(
                     children: [
-                      CbuttonLogin(
-                        color: Ccolors.buttonPrimary,
-                        text: Ctext.buttonForget,
-                        icon: Icons.arrow_forward_ios_outlined,
-                        onTap: () => Get.to(() => OtpScreens()),
+                      Obx(
+                        () => CbuttonLogin(
+                          color: Ccolors.buttonPrimary,
+                          text: Ctext.buttonForget,
+                          icon: Icons.arrow_forward_ios_outlined,
+                          isLoading: controller.isLoading.value,
+                          onTap: controller.kirimKodeOtp,
+                        ),
                       ),
                       const SizedBox(height: 12),
                     ],

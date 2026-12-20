@@ -24,4 +24,11 @@ class AuthValidators {
 
   static String? passwordLogin(String? value) =>
       (value == null || value.isEmpty) ? 'Password wajib diisi.' : null;
+      
+  static String? kodeOtp(String? value) {
+  final s = value?.trim() ?? '';
+  if (s.isEmpty) return 'Kode OTP wajib diisi.';
+  if (!RegExp(r'^\d{6}$').hasMatch(s)) return 'Kode OTP harus 6 digit.';
+  return null;
+}
 }

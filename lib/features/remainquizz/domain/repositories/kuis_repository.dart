@@ -1,5 +1,6 @@
 import 'package:quizz_app/features/remainquizz/domain/entities/hasi_kuis.dart';
 import 'package:quizz_app/features/remainquizz/domain/entities/kuis.dart';
+import 'package:quizz_app/features/remainquizz/domain/entities/pelanggaran.dart';
 import 'package:quizz_app/features/remainquizz/domain/entities/pengerjaan.dart';
 import 'package:quizz_app/features/remainquizz/domain/entities/riwayat_kuis.dart';
 
@@ -31,9 +32,11 @@ abstract class KuisRepository {
 
   Future<List<RiwayatKuis>> ambilRiwayat();
 
-  Future<({bool terkunci, int jumlah, int maks, String pesan})> laporPelanggaran(
+  Future<StatusPelanggaran> laporPelanggaran(
     int percobaanId, {
     required String jenis,
     String? keterangan,
   });
+
+  Future<void> tebusToken(String token);
 }

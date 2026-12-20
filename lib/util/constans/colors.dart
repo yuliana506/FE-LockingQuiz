@@ -54,6 +54,13 @@ class Ccolors {
   static const Color grey = Color(0xFF8c8c8c);
   static const Color white = Color(0xFFffffff);
 
+  // about color
+   static const Color backgroundAbbout = Color(0xFFF2F4FF);
+   static const Color containerContain = Color(0xFFECD4A5);
+   static const Color containerBrown = Color(0xFF754200);
+   static const Color containerRed = Color(0xFFF4D8E2);
+   static const Color darkRed = Color(0xFFA2313B);
+
 
 
 

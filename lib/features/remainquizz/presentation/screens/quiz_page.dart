@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:quizz_app/features/cardialog/custom_dialog_widgets.dart';
+import 'package:quizz_app/features/examsetup/screens/exam_setup_screens.dart';
+import 'package:quizz_app/features/pelanggaran/screens/pelanggaran_screens.dart';
 import 'package:quizz_app/features/remainquizz/presentation/controllers/pengerjaan_controller.dart';
 import 'package:quizz_app/features/remainquizz/presentation/screens/widgets/bottom_bar.dart';
 import 'package:quizz_app/features/remainquizz/presentation/screens/widgets/category_bar.dart';
@@ -22,11 +25,17 @@ class QuizPage extends StatelessWidget {
         if (!didPop) controller.konfirmasiKeluar();
       },
       child: Obx(() {
-        if (controller.sedangMemuat.value) {
-          return Scaffold(
-            appBar: AppBar(backgroundColor: Ccolors.primary),
-            body: const Center(child: CircularProgressIndicator()),
-          );
+        if (controller.peringatan.value != null) {
+          return switch (controller.tingkat.value) {
+            TingkatPeringatan.memeriksa => const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            ),
+            TingkatPeringatan.teguran => const Scaffold(
+              backgroundColor: Colors.black87,
+              body: Center(child: CustomDialogWidgets()),
+            ),
+            TingkatPeringatan.terakhir => const PelanggaranScreens(),
+          };
         }
 
         final galat = controller.pesanGalat.value;
@@ -58,9 +67,25 @@ class QuizPage extends StatelessWidget {
           );
         }
 
-        return Scaffold(
-          appBar: const QuizzAppbar(),
-          body: const Column(
+        // Peraturan tampil selama memuat dan sampai layar disematkan.
+        final memuat = controller.sedangMemuat.value;
+        final dipin = controller.layarDipin.value;
+        if (memuat || !dipin) {
+          final kuis = controller.kuis;
+          return ExamSetupScreens(
+            judulKuis: '${kuis.judul} · ${kuis.mataPelajaran}',
+            durasi: kuis.durasi,
+            jumlahSoal: kuis.jumlahSoal,
+            sisaWaktu: controller.sisaWaktu.value,
+            sedangMemuat: memuat,
+            saatMulai: controller.aktifkanSematan,
+            saatKeluar: controller.konfirmasiKeluar,
+          );
+        }
+
+        return const Scaffold(
+          appBar: QuizzAppbar(),
+          body: Column(
             children: [
               NumberBar(),
               CategoryBar(),

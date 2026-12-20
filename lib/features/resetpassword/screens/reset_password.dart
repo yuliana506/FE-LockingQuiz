@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
-import 'package:quizz_app/features/forgetpassword/screens/widgets/Cform_forget.dart';
+import 'package:get/get.dart';
+import 'package:quizz_app/features/forgetpassword/controller/forget_controller.dart';
 import 'package:quizz_app/features/login/screens/widgets/Cbutton_login.dart';
-import 'package:quizz_app/features/otp/screens/otp_screens.dart';
 import 'package:quizz_app/features/resetpassword/screens/widgets/Cform_reset.dart';
 import 'package:quizz_app/util/constans/colors.dart';
 import 'package:quizz_app/util/constans/text_strings.dart';
@@ -13,6 +11,7 @@ class ResetScreens extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final controller = Get.find<LupaPasswordController>();
     return Scaffold(
       backgroundColor: Ccolors.primary,
       body: Stack(
@@ -46,7 +45,7 @@ class ResetScreens extends StatelessWidget {
                     ).textTheme.headlineLarge?.copyWith(color: Ccolors.accent),
                     textAlign: TextAlign.start,
                   ),
-                 
+
                   const SizedBox(height: 24),
                   CformReset(),
 
@@ -58,15 +57,18 @@ class ResetScreens extends StatelessWidget {
                   const SizedBox(height: 12),
                   Column(
                     children: [
-                      CbuttonLogin(
-                        color: Ccolors.buttonPrimary,
-                        text: Ctext.buttonResetpassord,
-                        icon: Icons.arrow_forward_ios_outlined,
-                        onTap: () => Get.to(() => OtpScreens()),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                  ),
+                     Obx(
+                       () => CbuttonLogin(
+                          color: Ccolors.buttonPrimary,
+                          text: Ctext.buttonResetpassord,
+                          icon: Icons.arrow_forward_ios_outlined,
+                          isLoading: controller.isLoading.value,
+                          onTap: controller.aturPasswordBaru,
+                        ),
+                     ),
+                    
+                ]),
+                
                 ],
               ),
             ),

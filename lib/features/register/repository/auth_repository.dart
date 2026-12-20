@@ -124,4 +124,35 @@ class AuthRepository {
         .timeout(_timeout);
     _handle(res);
   }
+
+  Future<void> _kirimTanpaToken(String path, Map<String, dynamic> isi) async {
+    final res = await http
+        .post(_uri(path), headers: _headers, body: jsonEncode(isi))
+        .timeout(_timeout);
+    _handle(res);
+  }
+
+  Future<void> kirimKodeOtp(String email) =>
+      _kirimTanpaToken(ApiEndpoint.auth.forgotPassword, {'email': email});
+
+  Future<void> kirimUlangOtp(String email) =>
+      _kirimTanpaToken(ApiEndpoint.auth.resendOtp, {'email': email});
+
+  Future<void> verifikasiOtp({required String email, required String otp}) =>
+      _kirimTanpaToken(ApiEndpoint.auth.verifyOtp, {
+        'email': email,
+        'otp': otp,
+      });
+
+  Future<void> aturPasswordBaru({
+    required String email,
+    required String otp,
+    required String password,
+    required String passwordConfirmation,
+  }) => _kirimTanpaToken(ApiEndpoint.auth.resetPassword, {
+    'email': email,
+    'otp': otp,
+    'password': password,
+    'password_confirmation': passwordConfirmation,
+  });
 }

@@ -5,6 +5,7 @@ import 'package:quizz_app/features/remainquizz/domain/repositories/kuis_reposito
 import 'package:quizz_app/features/remainquizz/presentation/arguments/argumen_pengerjaan.dart';
 import 'package:quizz_app/util/helpers/pesan_galat.dart';
 import 'package:quizz_app/util/routes/app_routes.dart';
+import 'package:quizz_app/util/soundsApp/sound_manager.dart';
 
 /// Memulai percobaan dan memuat soal sebelum halaman kuis dibuka.
 class MemulaiKuisController extends GetxController {
@@ -18,7 +19,7 @@ class MemulaiKuisController extends GetxController {
   final pesanGalat = RxnString();
   final bisaBatal = false.obs;
 
-  Duration get lamaJeda => Duration(seconds: kuis.sedangDikerjakan ? 2 : 20);
+  Duration get lamaJeda => Duration(seconds: kuis.sedangDikerjakan ? 2 : 8);
 
   @override
   void onInit() {
@@ -27,6 +28,7 @@ class MemulaiKuisController extends GetxController {
   }
 
   Future<void> mulai({bool denganJeda = false}) async {
+    
     sedangMemuat.value = true;
     pesanGalat.value = null;
 

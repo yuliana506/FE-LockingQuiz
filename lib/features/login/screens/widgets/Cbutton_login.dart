@@ -36,7 +36,7 @@ class CbuttonLogin extends StatelessWidget {
               height: 24,
               width: 24,
               child: CircularProgressIndicator(
-                strokeWidth: 3,
+                strokeWidth: 2.5,
                 color: Ccolors.white,
               ),
             )

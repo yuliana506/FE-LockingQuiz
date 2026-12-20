@@ -6,6 +6,7 @@ import 'package:quizz_app/features/remainquizz/data/models/pengerjaan_model.dart
 import 'package:quizz_app/features/remainquizz/data/models/riwayat_kuis_model.dart';
 import 'package:quizz_app/features/remainquizz/domain/entities/hasi_kuis.dart';
 import 'package:quizz_app/features/remainquizz/domain/entities/kuis.dart';
+import 'package:quizz_app/features/remainquizz/domain/entities/pelanggaran.dart';
 import 'package:quizz_app/features/remainquizz/domain/entities/pengerjaan.dart';
 import 'package:quizz_app/features/remainquizz/domain/entities/riwayat_kuis.dart';
 import 'package:quizz_app/features/remainquizz/domain/exceptions/kuis_exception.dart';
@@ -102,21 +103,30 @@ class KuisRepositoryImpl implements KuisRepository {
   }
 
   @override
-  Future<({bool terkunci, int jumlah, int maks, String pesan})> laporPelanggaran(
-    int percobaanId, {
-    required String jenis,
-    String? keterangan,
-  }) async {
-    final isi = await _sumberData.laporPelanggaran(
+Future<StatusPelanggaran> laporPelanggaran(
+  int percobaanId, {
+  required String jenis,
+  String? keterangan,
+}) async {
+  Map<String, dynamic> isi;
+  try {
+    isi = await _sumberData.laporPelanggaran(
       percobaanId,
       jenis: jenis,
       keterangan: keterangan,
     );
-    return (
-      terkunci: isi['terkunci'] == true,
-      jumlah: (isi['jumlah_pelanggaran'] as num?)?.toInt() ?? 0,
-      maks: (isi['maks_pelanggaran'] as num?)?.toInt() ?? 0,
-      pesan: (isi['message'] ?? '').toString(),
-    );
+  } on ApiExceptionDenganIsi catch (galat) {
+    if (galat.statusCode != 423) rethrow;
+    isi = galat.isi;
   }
+
+  return StatusPelanggaran(
+    terkunci: isi['terkunci'] == true,
+    jumlah: isi['jumlah_pelanggaran'] as int? ?? 0,
+    maksimal: isi['maks_pelanggaran'] as int? ?? 0,
+  );
+}
+
+  @override
+Future<void> tebusToken(String token) => _sumberData.tebusToken(token);
 }

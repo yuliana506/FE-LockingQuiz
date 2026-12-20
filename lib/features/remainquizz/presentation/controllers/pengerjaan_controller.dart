@@ -6,15 +6,23 @@ import 'package:get/get.dart';
 import 'package:quizz_app/common/widgets/loader/loaders.dart';
 import 'package:quizz_app/features/onboarding/repository/biodata_repository.dart'
     show ApiException;
+import 'package:quizz_app/features/pelanggaran/screens/terkunci_page.dart';
 import 'package:quizz_app/features/remainquizz/domain/entities/hasi_kuis.dart';
 import 'package:quizz_app/features/remainquizz/domain/entities/kuis.dart';
+import 'package:quizz_app/features/remainquizz/domain/entities/pelanggaran.dart';
 import 'package:quizz_app/features/remainquizz/domain/entities/pengerjaan.dart';
 import 'package:quizz_app/features/remainquizz/domain/exceptions/kuis_exception.dart';
 import 'package:quizz_app/features/remainquizz/domain/repositories/kuis_repository.dart';
 import 'package:quizz_app/features/remainquizz/presentation/arguments/argumen_pengerjaan.dart';
 import 'package:quizz_app/util/routes/app_routes.dart';
+import 'package:quizz_app/util/security/deteksi_pelanggaran.dart';
+import 'package:quizz_app/util/security/keamanan_layar.dart';
+import 'package:quizz_app/util/security/pelapor_pelanggar.dart';
+import 'package:quizz_app/util/security/sirene_peringatan.dart';
 import 'package:quizz_app/util/widgets/confirm_dialog.dart';
-import 'package:quizz_app/util/alerts/alert_service.dart';
+
+/// memeriksa: menunggu server, teguran: dialog, terakhir: layar merah + sirene.
+enum TingkatPeringatan { memeriksa, teguran, terakhir }
 
 class PengerjaanController extends GetxController with WidgetsBindingObserver {
   PengerjaanController(this._repository, ArgumenPengerjaan argumen)
@@ -26,7 +34,6 @@ class PengerjaanController extends GetxController with WidgetsBindingObserver {
   final Kuis kuis;
   final int percobaanId;
   SesiPengerjaan? _sesiAwal;
-
 
   // Status layar
   final sedangMemuat = true.obs;
@@ -48,6 +55,18 @@ class PengerjaanController extends GetxController with WidgetsBindingObserver {
 
   final pengguliranNomor = ScrollController();
 
+  final layarDipin = false.obs;
+
+  /// Tidak null berarti layar peringatan sedang tampil.
+  final peringatan = Rxn<JenisPelanggaran>();
+  final hitungMundur = 0.obs;
+  final tingkat = TingkatPeringatan.memeriksa.obs;
+  int _urutan = 0;
+  DateTime? _pelanggaranTerakhir;
+  final _sirene = SirenePeringatan();
+  Timer? _timerMengerti;
+  Worker? _pantauStatus;
+  Timer? _cekPin;
   Timer? _pewaktu;
   DateTime? _batasWaktu;
   DateTime _cobaLagiSetelah = DateTime.fromMillisecondsSinceEpoch(0);
@@ -58,6 +77,92 @@ class PengerjaanController extends GetxController with WidgetsBindingObserver {
   /// Jawaban yang belum berhasil dikirim: id soal -> id pilihan (null = hapus jawaban).
   final Map<int, int?> _antreanJawaban = {};
   Future<void> _rantaiPenyimpanan = Future.value();
+
+  late final _deteksi = DeteksiPelanggaran(_laporPelanggaran);
+
+  Future<void> _laporPelanggaran(JenisPelanggaran jenis) async {
+    if (sudahSelesai) return;
+    final pelapor = Get.find<PelaporPelanggaran>();
+
+    // Kejadian beruntun dihitung satu, jadi tampilannya tidak diubah.
+    final sekarang = DateTime.now();
+    final sebelumnya = _pelanggaranTerakhir;
+    if (sebelumnya != null &&
+        sekarang.difference(sebelumnya) < const Duration(seconds: 3)) {
+      unawaited(pelapor.lapor(percobaanId, jenis));
+      return;
+    }
+    _pelanggaranTerakhir = sekarang;
+
+    final urutan = ++_urutan;
+    final statusLama = pelapor.status.value;
+    _timerMengerti?.cancel();
+    unawaited(_sirene.hentikan());
+    tingkat.value = TingkatPeringatan.memeriksa;
+    peringatan.value = jenis;
+    // Tutup "Semua Soal" atau dialog supaya peringatan terlihat.
+    Get.until((route) => route.settings.name == Routes.quiz);
+
+    await pelapor
+        .lapor(percobaanId, jenis)
+        .timeout(const Duration(seconds: 3), onTimeout: () {});
+    if (urutan != _urutan || sudahSelesai || isClosed) return;
+
+    final status = pelapor.status.value;
+    // Tanpa jawaban baru dari server, anggap ini peringatan terakhir.
+    final baru = status != null && !identical(status, statusLama);
+
+    if (baru && status.terkunci) {
+      _hentikanPeringatan();
+      _keHalamanTerkunci();
+    } else if (baru && status.jumlah < status.maksimal - 1) {
+      tingkat.value = TingkatPeringatan.teguran;
+      hitungMundur.value = 0;
+    } else {
+      _bunyikanPeringatanTerakhir();
+    }
+  }
+
+  void _bunyikanPeringatanTerakhir() {
+    tingkat.value = TingkatPeringatan.terakhir;
+    unawaited(_sirene.bunyikan());
+
+    hitungMundur.value = 5;
+    _timerMengerti?.cancel();
+    _timerMengerti = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (--hitungMundur.value <= 0) timer.cancel();
+    });
+  }
+
+  void _hentikanPeringatan() {
+    _urutan++;
+    _timerMengerti?.cancel();
+    peringatan.value = null;
+    unawaited(_sirene.hentikan());
+  }
+
+  void tutupPeringatan() {
+    if (hitungMundur.value > 0) return;
+    final terkunci =
+        Get.find<PelaporPelanggaran>().status.value?.terkunci == true;
+    _hentikanPeringatan();
+    if (terkunci) _keHalamanTerkunci();
+  }
+
+  void _keHalamanTerkunci() {
+    if (sudahSelesai) return;
+    sudahSelesai = true; // hentikan pelaporan dan pewaktu di halaman kuis
+    _pewaktu?.cancel();
+    _cekPin?.cancel();
+    final status = Get.find<PelaporPelanggaran>().status.value;
+    Get.off(
+      () => TerkunciPage(
+        judulKuis: kuis.judul,
+        jumlah: status?.jumlah ?? 0,
+        maksimal: status?.maksimal ?? 0,
+      ),
+    );
+  }
 
   Soal get soalAktif => daftarSoal[indeksSoal.value];
   int get jumlahSoal => daftarSoal.length;
@@ -74,20 +179,54 @@ class PengerjaanController extends GetxController with WidgetsBindingObserver {
   void onInit() {
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(_mulaiSematan());
+    final pelapor = Get.find<PelaporPelanggaran>();
+    pelapor.status.value = null; // buang status dari kuis sebelumnya
+    _pantauStatus = ever(pelapor.status, (status) {
+      if (status?.terkunci == true &&
+          !sudahSelesai &&
+          peringatan.value == null) {
+        _keHalamanTerkunci();
+      }
+    });
+    unawaited(_deteksi.mulai());
+    unawaited(Get.find<PelaporPelanggaran>().kirimAntrean());
     muatSoal();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _deteksi.perubahanStatus(state);
     if (state == AppLifecycleState.resumed) {
       perbaruiSisaWaktu();
-      return;
+      unawaited(KeamananLayar.kosongkanClipboard());
     }
+  }
 
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.hidden) {
-      unawaited(_laporPelanggaran('pindah_aplikasi', 'Aplikasi ditinggalkan/dipindah.'));
+  // -------------------------------------------------------------- sematan
+
+  Future<void> aktifkanSematan() async {
+    if (sudahSelesai) return;
+    await KeamananLayar.mulaiPin();
+  }
+
+  Future<void> _mulaiSematan() async {
+    await KeamananLayar.mulaiSesi();
+    if (isClosed || sudahSelesai) return;
+    _cekPin = Timer.periodic(const Duration(seconds: 1), (_) => _periksaPin());
+  }
+
+  Future<void> _periksaPin() async {
+    final dipin = await KeamananLayar.sedangDipin();
+    if (sudahSelesai || isClosed || dipin == layarDipin.value) return;
+
+    layarDipin.value = dipin;
+    _deteksi.abaikanFokus(!dipin);
+
+    if (!dipin) {
+      _deteksi.sematanDilepas();
+      // Tutup "Semua Soal" atau dialog supaya soal tidak terlihat.
+      Get.until((route) => route.settings.name == Routes.quiz);
     }
   }
 
@@ -110,6 +249,12 @@ class PengerjaanController extends GetxController with WidgetsBindingObserver {
       _mulaiPewaktu(sesi.sisaWaktu);
     } on PercobaanSudahSelesaiException catch (e) {
       _keHalamanHasil(e.hasil);
+    } on ApiException catch (e) {
+      if (e.statusCode == 423) {
+        _keHalamanTerkunci();
+      } else {
+        pesanGalat.value = _pesanGalat(e);
+      }
     } catch (e) {
       pesanGalat.value = _pesanGalat(e);
     } finally {
@@ -284,6 +429,11 @@ class PengerjaanController extends GetxController with WidgetsBindingObserver {
     try {
       await _tuntaskanPenyimpanan();
 
+      // Kirim pelanggaran dulu; setelah dikumpulkan server menolaknya.
+      await Get.find<PelaporPelanggaran>()
+          .kirimAntrean()
+          .timeout(const Duration(seconds: 5), onTimeout: () {});
+
       if (_antreanJawaban.isNotEmpty && !otomatis) {
         CLoaders.erorrSnackBar(
           title: 'Jawaban belum terkirim',
@@ -352,6 +502,9 @@ class PengerjaanController extends GetxController with WidgetsBindingObserver {
     if (sudahSelesai) return;
     sudahSelesai = true;
     _pewaktu?.cancel();
+    _cekPin?.cancel();
+    unawaited(KeamananLayar.lepasPin());
+    _hentikanPeringatan();
 
     // Tutup "Semua Soal" dan dialog yang masih terbuka, lalu ganti halaman kuis dengan hasil.
     Get.until((route) => route.settings.name == Routes.quiz);
@@ -372,8 +525,14 @@ class PengerjaanController extends GetxController with WidgetsBindingObserver {
   @override
   void onClose() {
     _pewaktu?.cancel();
+    _cekPin?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     pengguliranNomor.dispose();
+    _deteksi.berhenti();
+    _pantauStatus?.dispose();
+    _timerMengerti?.cancel();
+    unawaited(_sirene.buang());
+    unawaited(KeamananLayar.akhiriSesi());
     super.onClose();
   }
 }

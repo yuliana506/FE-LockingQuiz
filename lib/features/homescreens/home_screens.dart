@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_instance/src/extension_instance.dart';
+import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:quizz_app/features/homescreens/controller/beranda_controller.dart';
 import 'package:quizz_app/features/homescreens/widget/cappbar_home.dart';
 import 'package:quizz_app/features/homescreens/widget/ccontainer_category.dart';
@@ -8,6 +9,7 @@ import 'package:quizz_app/features/homescreens/widget/ccontainer_mapel_grid.dart
 import 'package:quizz_app/features/homescreens/widget/ccontainer_quizz_grid.dart';
 import 'package:quizz_app/features/homescreens/widget/container_home_page.dart';
 import 'package:quizz_app/features/homescreens/widget/divider_home_screens.dart';
+import 'package:quizz_app/features/kuishariini/screens/kuis_hari_ini_page.dart';
 import 'package:quizz_app/util/constans/text_strings.dart';
 import 'package:quizz_app/util/helpers/helper.dart';
 
@@ -23,7 +25,7 @@ class HomeScreens extends StatelessWidget {
       body: RefreshIndicator(
         onRefresh: beranda.muat,
         child: SingleChildScrollView(
-          physics:  const AlwaysScrollableScrollPhysics(),
+          physics: const AlwaysScrollableScrollPhysics(),
           scrollDirection: Axis.vertical,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,7 +38,7 @@ class HomeScreens extends StatelessWidget {
                     title: Ctext.titleContainer,
                     subTitle: Ctext.subContainer,
                     buttonCaption: Ctext.buttonCaptionContain,
-                    onTap: (){}
+                    onTap: () => Get.to(() => const KuisHariIniPage())
                   ),
                 ),
               ),
@@ -54,15 +56,18 @@ class HomeScreens extends StatelessWidget {
                   subTitle: Ctext.dividerlainnya,
                 ),
               ),
-        
+
               const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: CcontainerMapelGrid(),
               ),
-        
+
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 child: DividerHomeScreens(
                   title: Ctext.dividerAltivitas,
                   subTitle: Ctext.dividerlainnya,

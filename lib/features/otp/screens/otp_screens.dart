@@ -1,11 +1,10 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
+import 'package:get/get_instance/src/extension_instance.dart';
+import 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
+import 'package:quizz_app/features/forgetpassword/controller/forget_controller.dart';
 import 'package:quizz_app/features/otp/screens/widgets%20copy/Cbutton_otp.dart';
 import 'package:quizz_app/features/otp/screens/widgets%20copy/Cform_otp.dart';
-import 'package:quizz_app/features/register/screens/register_screens.dart';
-import 'package:quizz_app/features/resetpassword/screens/reset_password.dart';
 import 'package:quizz_app/util/constans/colors.dart';
 import 'package:quizz_app/util/constans/text_strings.dart';
 
@@ -14,6 +13,7 @@ class OtpScreens extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final controller = Get.find<LupaPasswordController>();
     return Scaffold(
       backgroundColor: Ccolors.primary,
       body: Stack(
@@ -56,46 +56,62 @@ class OtpScreens extends StatelessWidget {
                     maxLines: 2,
                     textAlign: TextAlign.start,
                   ),
+                  const SizedBox(height: 8),
+                  Obx(
+                    () => Text(
+                      controller.emailTujuan.value,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: Ccolors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 24),
-                  CformOtp(),
-
-                  // tombol mulai
-                  // CbuttonPrimary(color: Ccolors.darkprimary,
-                  // text: Ctext.wellcome,
-                  // icon: Icons.arrow_forward_ios_outlined,
-                  // onTap: ()=> Get.to(()=> OnboardingScreen()),),
-                  const SizedBox(height: 12),
+                  const CformOtp(),
+                  const SizedBox(height: 24),
                   Column(
                     children: [
-                      CbuttonOtp(
-                        color: Ccolors.buttonPrimary,
-                        text: Ctext.buttonOtp,
-                        icon: Icons.arrow_forward_ios_outlined,
-                        onTap: () => Get.to(() => ResetScreens()),
+                      Obx(
+                        () => CbuttonOtp(
+                          color: Ccolors.buttonPrimary,
+                          text: Ctext.buttonOtp,
+                          icon: Icons.arrow_forward_ios_outlined,
+                          isLoading: controller.isLoading.value,
+                          onTap: controller.verifikasiOtp,
+                        ),
                       ),
                       const SizedBox(height: 12),
-                      RichText(
-                        text: TextSpan(
-                          text: Ctext.otpCaption1,
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(fontSize: 14, color: Ccolors.white),
-                          children: <TextSpan>[
-                            TextSpan(
-                              text: Ctext.otpCaption2,
-                              style: Theme.of(context).textTheme.titleSmall
-                                  ?.copyWith(
-                                    fontSize: 14,
+                      Obx(() {
+                        final sisa = controller.sisaDetik.value;
+                        final gaya = Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontSize: 14, color: Ccolors.white);
+
+                        if (sisa > 0) {
+                          return Text(
+                            'Kirim ulang kode dalam $sisa detik',
+                            style: gaya,
+                          );
+                        }
+
+                        return GestureDetector(
+                          onTap: controller.kirimUlangOtp,
+                          child: RichText(
+                            text: TextSpan(
+                              text: Ctext.otpCaption1,
+                              style: gaya,
+                              children: [
+                                TextSpan(
+                                  text: Ctext.otpCaption2,
+                                  style: gaya?.copyWith(
                                     color: Ccolors.secondary,
                                     fontWeight: FontWeight.bold,
                                   ),
-                              recognizer: TapGestureRecognizer()
-                                ..onTap = () {
-                                  Get.to(() => const RegisterScreens());
-                                },
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
+                          ),
+                        );
+                      }),
                     ],
                   ),
                 ],

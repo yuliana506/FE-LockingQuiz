@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:quizz_app/features/remainquizz/domain/entities/kuis.dart';
 import 'package:quizz_app/features/remainquizz/domain/repositories/kuis_repository.dart';
 import 'package:quizz_app/features/remainquizz/presentation/screens/widgets/memulai_kuis_controller.dart';
+import 'package:quizz_app/util/soundsApp/sound_manager.dart';
 import 'package:quizz_app/util/widgets/app_buttons.dart';
 
 class LoadingKuisPage extends StatelessWidget {
@@ -13,11 +14,13 @@ class LoadingKuisPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    SoundManager.play('sounds/load.mp3');
     final controller = Get.put(
       MemulaiKuisController(Get.find<KuisRepository>(), kuis, kodeAkses),
     );
 
     return Obx(() {
+
       final memuat = controller.sedangMemuat.value;
       final bisaBatal = controller.bisaBatal.value;
 

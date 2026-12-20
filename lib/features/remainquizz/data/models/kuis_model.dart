@@ -81,7 +81,7 @@ class KuisModel extends Kuis {
       berakhirPada: bacaWaktu(json['end_at']),
       butuhKodeAkses: json['requires_access_code'] == true,
       gambarMapelUrl: ServerUrl.perbaikiHost(
-        json['subject_image_url'] as String?,
+        (json['image_url'] ?? json['subject_image_url']) as String?,
       ),
       percobaanTerakhir: percobaan is Map<String, dynamic>
           ? RingkasanPercobaanModel.fromJson(percobaan)

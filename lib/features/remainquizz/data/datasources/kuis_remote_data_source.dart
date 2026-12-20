@@ -176,13 +176,13 @@ class KuisRemoteDataSource implements KuisDataSource {
     int percobaanId, {
     required String jenis,
     String? keterangan,
-  }) async {
-    return _kirim(
-      ApiEndpoint.kuis.laporPelanggaran(percobaanId),
-      isi: {
-        'jenis': jenis,
-        if (keterangan != null && keterangan.isNotEmpty) 'keterangan': keterangan,
-      },
-    );
+  }) => _kirim(
+    ApiEndpoint.kuis.pelanggaran(percobaanId),
+    isi: {'jenis': jenis, 'keterangan': keterangan},
+  );
+
+  @override
+  Future<void> tebusToken(String token) async {
+    await _kirim(ApiEndpoint.kuis.tebusToken, isi: {'token': token});
   }
 }

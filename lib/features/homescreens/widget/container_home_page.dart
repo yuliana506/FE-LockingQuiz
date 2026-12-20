@@ -1,10 +1,14 @@
-
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import 'package:quizz_app/util/constans/colors.dart';
 
 class CcontainerHome extends StatelessWidget {
   const CcontainerHome({
-    super.key, required this.title, required this.subTitle, required this.buttonCaption, required this.onTap,
+    super.key,
+    required this.title,
+    required this.subTitle,
+    required this.buttonCaption,
+    required this.onTap,
   });
 
   final String title, subTitle, buttonCaption;
@@ -26,6 +30,19 @@ class CcontainerHome extends StatelessWidget {
               height: 127.47,
               width: 349.22,
             ),
+
+            Positioned(
+              top: 0,
+              right: 0,
+              child: SizedBox(
+                width: 150,
+                height: 120,
+                child: LottieBuilder.asset(
+                  'assets/img/robot.json',
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
             SizedBox(
               width: 204,
               child: Column(
@@ -41,19 +58,19 @@ class CcontainerHome extends StatelessWidget {
                       const SizedBox(width: 5),
                       Text(
                         title,
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Ccolors.accent,
-                            ),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Ccolors.accent,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   Text(
                     subTitle,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: Ccolors.white),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.copyWith(color: Ccolors.white),
                     maxLines: 2,
                     textAlign: TextAlign.start,
                   ),
@@ -62,16 +79,15 @@ class CcontainerHome extends StatelessWidget {
             ),
             Positioned(
               bottom: 0,
-              right: 0,
+              left: 0,
               child: ElevatedButton(
                 onPressed: onTap,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
                   shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(
-                      Radius.circular(20),
-                    ),
+                    borderRadius: BorderRadius.all(Radius.circular(20)),
                     side: BorderSide.none,
+                  
                   ),
                 ),
                 child: Padding(
@@ -83,11 +99,10 @@ class CcontainerHome extends StatelessWidget {
                     children: [
                       Text(
                         buttonCaption,
-                        style: Theme.of(context).textTheme.bodyLarge
-                            ?.copyWith(
-                              color: Ccolors.primary,
-                              fontWeight: FontWeight.bold,
-                            ),
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Ccolors.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       Icon(
                         Icons.arrow_forward_ios_sharp,

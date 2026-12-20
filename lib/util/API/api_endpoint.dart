@@ -13,6 +13,7 @@ class ApiEndpoint {
   // Emulator Android : http://10.0.2.2:8000/api
   // HP fisik (satu WiFi): http://IP_KOMPUTER:8000/api
   static const String baseUrl = 'http://10.0.2.2:8000/api';
+  // static const String baseUrl = 'http://127.0.0.1:8000/api';
 
   static final AuthEndpoint auth = AuthEndpoint();
   static final BiodataEndpoint biodata = BiodataEndpoint();
@@ -71,5 +72,6 @@ class KuisEndpoint {
   String kumpulkan(int percobaanId) => '/siswa/attempts/$percobaanId/submit';
   String hasil(int percobaanId) => '/siswa/attempts/$percobaanId/result';
   String pembahasan(int percobaanId) => '/siswa/attempts/$percobaanId/review';
-  String laporPelanggaran(int percobaanId) => '/siswa/attempts/$percobaanId/violations';
+  String pelanggaran(int percobaanId) => '/siswa/attempts/$percobaanId/violations';
+  final String tebusToken = '/unlock-token/redeem';
 }
